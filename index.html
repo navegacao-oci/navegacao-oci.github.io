@@ -94,8 +94,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <small id="sync" role="status">Conectando…</small>
   <button id="out" type="button" hidden>Encerrar sessão</button>
 </header>
-<aside class="demo-notice">Demonstração pública · Base compartilhada de teste · Use somente casos fictícios</aside>
-<main id="app"><div class="empty">Conectando à base de teste…</div></main>
+<aside class="demo-notice">Acesso público · Não insira dados pessoais ou informações clínicas identificáveis</aside>
+<main id="app"><div class="empty">Conectando à base OCI…</div></main>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script><script>const OOXML = "http://schemas.openxmlformats.org";
 const BOOK_NS = OOXML+"/spreadsheetml/2006/main";
 const REL_NS = OOXML+"/officeDocument/2006/relationships";
@@ -189,7 +189,7 @@ function listV(){
   if(view.tab==="n")return tabs+navHead()+'<div id="lst"></div>';
   const f=[["all","Todos"],["a","Aguardando"],["i","Em andamento"],["c","Completos"]];
   return tabs+`<button class="p w" data-action="novo">+ Cadastrar paciente</button>
-  <input id="busca" style="margin:12px 0 0" placeholder="Buscar caso de teste" value="${esc(view.q)}">
+  <input id="busca" style="margin:12px 0 0" placeholder="Buscar caso" value="${esc(view.q)}">
   <div class="chips">${f.map(([k,n])=>`<button class="chip ${view.f===k?"on":""}" data-action="filtro" data-arg0="${k}">${n}</button>`).join("")}</div><div id="lst"></div>`;
 }
 function lstV(){
@@ -204,7 +204,7 @@ function lstV(){
 function addV(){
   return `<div class="card">
   
-  <label for="req">Número do caso de teste</label><input id="req" type="number" min="1" max="999" placeholder="1 a 999"><div class="err" id="e3"></div>
+  <label for="req">Número do caso</label><input id="req" type="number" min="1" max="999" placeholder="1 a 999"><div class="err" id="e3"></div>
   <label>Navegador responsável</label><select id="nv">${navOpts("")}</select><div class="err" id="e4"></div><div class="mut">A validade da OCI (2 competências) começa a contar quando o primeiro exame for agendado.</div>
   <button class="p w" id="sv" style="margin-top:12px" data-action="salvar-paciente">Iniciar monitoramento</button></div>
   <div class="mut">Na versão recebida: ECG e consulta são etapas obrigatórias; Raio-X e laboratório são opcionais. Critérios clínicos e prazos exigem validação pela equipe responsável.</div>`;
@@ -299,7 +299,7 @@ function repV(){
   ${tempoV(o)}
   <div class="card" style="padding:6px"><div style="overflow-x:auto"><table class="tb" style="min-width:480px"><thead><tr><th>Paciente</th><th>Navegador</th><th>Status</th><th>Validade</th></tr></thead><tbody>${L.length?L.map(x=>`<tr class="rw" tabindex="0" data-action="paciente" data-arg0="${x.p.id}"><td><b>${esc(x.p.nome)}</b><div class="mut">ID ${esc(x.p.req)}</div></td><td>${esc(x.p.nav||"-")}</td><td>${status(x.p)[0]}</td><td><span class="badge ${x.v.c}">${x.v.s}</span></td></tr>`).join(""):`<tr><td colspan="4" class="mut">Nenhum paciente neste filtro.</td></tr>`}</tbody></table></div></div>`;
 }
-function navHead(){return `<div class="card"><label style="margin-top:0">Cadastrar navegador</label><div class="row"><input id="nn" type="number" min="1" max="999" placeholder="Número do navegador de teste" style="flex:1"><button class="p" data-action="adicionar-navegador">Adicionar</button></div><div class="err" id="ne"></div></div>`}
+function navHead(){return `<div class="card"><label style="margin-top:0">Cadastrar navegador</label><div class="row"><input id="nn" type="number" min="1" max="999" placeholder="Número do navegador" style="flex:1"><button class="p" data-action="adicionar-navegador">Adicionar</button></div><div class="err" id="ne"></div></div>`}
 function navV(){return N.length?`<div class="card">${N.map(x=>`<div class="item"><span style="flex:1"><b>${esc(x.nome)}</b></span><button class="x" data-action="remover-navegador" data-arg0="${x.id}">${view.deleteNav?.id===x.id?"Toque de novo para confirmar":"Remover"}</button></div>`).join("")}</div>`:`<div class="empty">Nenhum navegador cadastrado ainda.</div>`}
 const cellTxt=r=>r?(r.realizado?"Realizado "+fmtD(r.realizado.data)+hh(r.realizado):r.checkin?"Agendado "+fmtD(r.checkin.agend||r.checkin.data)+hh(r.checkin):"Pendente"):"Pendente";
 const HEAD=()=>["Paciente","ID solicitação","Navegador","Cadastro","Status",...Object.keys(EX).map(k=>EX[k].n),"Data base da validade","Validade"];
@@ -318,7 +318,7 @@ async function expPdf(){
 }
 function askOk(k){const o=regsOf(view.p)[k],c=o&&o.checkin,d=c&&(c.agend||c.data);view.cf=view.cf===k?null:k;view.cfd=d&&d<=today()?d:today();view.cfh=(c&&c.hora)||"";view.cfn=null;view.cfVersion=o.versao;refresh()}
 function cfV(p,k){return `<div class="cf" style="background:var(--inbg)"><div>Confirmar que <b>${EX[k].n}</b> foi realizado?</div><label style="margin-top:6px">Data de realização</label><div class="mut">Confira a data efetiva do atendimento.</div><input id="cfd" type="date" max="${today()}" value="${esc(view.cfd||today())}"><label>Horário (opcional)</label><input id="cfh" type="time" value="${esc(view.cfh||"")}"><label>Navegador responsável</label><select id="cfp">${navOpts(view.cfn||p.nav||"")}</select><div class="err" id="cfe"></div><div class="row" style="margin-top:8px"><button class="s" data-action="cancelar-realizacao">Cancelar</button><button class="p" data-action="confirmar-realizacao" data-arg0="${p.id}" data-arg1="${k}">✓ Confirmar</button></div></div>`}
-function askDel(){view.patientDeleteVersion=P.find(p=>p.id===view.p)?.versao;$("#dpz").innerHTML=`<div class="cf" style="background:var(--erbg)"><div>Excluir este caso de teste e seus registros para todos os visitantes?</div><div class="err" id="dpe"></div><div class="row" style="margin-top:8px"><button class="s" data-action="cancelar-exclusao">Cancelar</button><button class="p" style="background:var(--er);border-color:var(--er);color:var(--card)" data-action="excluir-paciente" data-arg0="${view.p}">Sim, excluir</button></div></div>`}
+function askDel(){view.patientDeleteVersion=P.find(p=>p.id===view.p)?.versao;$("#dpz").innerHTML=`<div class="cf" style="background:var(--erbg)"><div>Excluir este caso e seus registros da base compartilhada?</div><div class="err" id="dpe"></div><div class="row" style="margin-top:8px"><button class="s" data-action="cancelar-exclusao">Cancelar</button><button class="p" style="background:var(--er);border-color:var(--er);color:var(--card)" data-action="excluir-paciente" data-arg0="${view.p}">Sim, excluir</button></div></div>`}
 function cancelDel(){$("#dpz").innerHTML=`<button class="x" data-action="pedir-exclusao">Excluir paciente do monitoramento</button>`}
 let papel = "";
 let examDraft = null;
@@ -365,7 +365,7 @@ function lockView(message) {
   view = { p:null,add:false,q:"",f:"all",tab:"d",df:"all" };
   $("#back").hidden = true;
   $("#out").hidden = true;
-  $("#sync").textContent = "Demonstração pública";
+  $("#sync").textContent = "OCI · Acesso público";
   const notice = document.createElement("div");
   notice.className = "empty";
   notice.textContent = message;
@@ -383,7 +383,7 @@ async function sync() {
       applySnapshot(result);
       connected = true;
       $("#out").hidden = true;
-      $("#sync").textContent = "Base de teste sincronizada ✓";
+      $("#sync").textContent = "Base OCI sincronizada ✓";
       if (!ready) {
         ready = true;
         render();
@@ -420,7 +420,7 @@ async function addP() {
   const req = $("#req").value;
   const nav = $("#nv").value;
   if (!/^[1-9]\d{0,2}$/.test(req)) return showError("#e3", new Error("Informe um número de 1 a 999."));
-  if (!nav) return showError("#e4", new Error("Selecione um navegador de teste."));
+  if (!nav) return showError("#e4", new Error("Selecione um navegador."));
   const id = uid();
   const button = $("#sv");
   if (button.disabled) return;
