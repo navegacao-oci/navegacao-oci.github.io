@@ -203,7 +203,7 @@ function lstV(){
 function addV(){
   return `<div class="card">
   
-  <label for="req">Número da solicitação</label><input id="req" type="number" min="1" max="999" placeholder="1 a 999 (teste)"><div class="err" id="e3"></div>
+  <label for="req">Número da solicitação</label><input id="req" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="Informe o número da solicitação" autocomplete="off"><div class="err" id="e3"></div>
   <label>Navegador responsável</label><select id="nv">${navOpts("")}</select><div class="err" id="e4"></div><div class="mut">A validade da OCI (2 competências) começa a contar quando o primeiro exame for agendado.</div>
   <button class="p w" id="sv" style="margin-top:12px" data-action="salvar-paciente">Iniciar monitoramento</button></div>
   <div class="mut">Na versão recebida: ECG e consulta são etapas obrigatórias; Raio-X e laboratório são opcionais. Critérios clínicos e prazos exigem validação pela equipe responsável.</div>`;
@@ -264,7 +264,7 @@ function dashV(){
 const curM=()=>view.rm===undefined?(view.rm=today().slice(0,7)):view.rm;
 const mlabel=m=>{const[y,mo]=m.split("-");return["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][+mo-1]+"/"+y};
 const ym=s=>(s||"").slice(0,7);
-const navOpts=sel=>N.length?`<option value="">Selecione…</option>`+N.map(x=>`<option value="${esc(x.nome)}"${x.nome===sel?" selected":""}>${esc(x.nome)}</option>`).join(""):`<option value="">Nenhum navegador cadastrado</option>`;
+const navOpts=sel=>`<option value="">Selecione…</option>`+OCI_PROFILES.map(nome=>`<option value="${esc(nome)}"${nome===sel?" selected":""}>${esc(nome)}</option>`).join("");
 function coh(){const m=curM();return P.filter(p=>(!m||ym(p.criado)===m)&&(!view.rn||(view.rn==="__none"?!p.nav:p.nav===view.rn))).map(p=>({p,v:val(p),st:status(p)[2]}))}
 const dd=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
@@ -298,8 +298,8 @@ function repV(){
   ${tempoV(o)}
   <div class="card" style="padding:6px"><div style="overflow-x:auto"><table class="tb" style="min-width:480px"><thead><tr><th>Paciente</th><th>Navegador</th><th>Status</th><th>Validade</th></tr></thead><tbody>${L.length?L.map(x=>`<tr class="rw" tabindex="0" data-action="paciente" data-arg0="${x.p.id}"><td><b>${esc(x.p.nome)}</b><div class="mut">ID ${esc(x.p.req)}</div></td><td>${esc(x.p.nav||"-")}</td><td>${status(x.p)[0]}</td><td><span class="badge ${x.v.c}">${x.v.s}</span></td></tr>`).join(""):`<tr><td colspan="4" class="mut">Nenhum paciente neste filtro.</td></tr>`}</tbody></table></div></div>`;
 }
-function navHead(){return `<div class="card"><label style="margin-top:0">Cadastrar navegador</label><div class="row"><input id="nn" type="number" min="1" max="999" placeholder="Número do navegador" style="flex:1"><button class="p" data-action="adicionar-navegador">Adicionar</button></div><div class="err" id="ne"></div></div>`}
-function navV(){return N.length?`<div class="card">${N.map(x=>`<div class="item"><span style="flex:1"><b>${esc(x.nome)}</b></span><button class="x" data-action="remover-navegador" data-arg0="${x.id}">${view.deleteNav?.id===x.id?"Toque de novo para confirmar":"Remover"}</button></div>`).join("")}</div>`:`<div class="empty">Nenhum navegador cadastrado ainda.</div>`}
+function navHead(){return `<div class="card"><h2>Perfis operacionais</h2></div>`}
+function navV(){return `<div class="card">${OCI_PROFILES.map(nome=>`<div class="item"><b>${esc(nome)}</b></div>`).join("")}</div>`}
 const cellTxt=r=>r?(r.realizado?"Realizado "+fmtD(r.realizado.data)+hh(r.realizado):r.checkin?"Agendado "+fmtD(r.checkin.agend||r.checkin.data)+hh(r.checkin):"Pendente"):"Pendente";
 const HEAD=()=>["Paciente","ID solicitação","Navegador","Cadastro","Status",...Object.keys(EX).map(k=>EX[k].n),"Data base da validade","Validade"];
 const rowsP=L=>[...L].sort((a,b)=>a.p.nome.localeCompare(b.p.nome)).map(({p,v})=>{const d=regsOf(p.id);return[p.nome,p.req,p.nav||"",fmtD(p.criado),status(p)[0],...Object.keys(EX).map(k=>cellTxt(d[k])),fmtD(base(p)||""),v.t]});
@@ -326,9 +326,13 @@ let syncTask;
 let connected = false;
 let sessionEnded = false;
 const collections = { pacientes: new Map(), registros: new Map(), navegadores: new Map() };
+const OCI_PRIVATE = location.protocol === "https:" && !location.hostname.endsWith(".github.io");
+const OCI_PROFILES = ["Maria Célia Machado", "Regulação"];
 
 async function call(method, value) {
-  const response = await fetch("https://yivjdmerfqucnnbdiqvi.supabase.co/functions/v1/oci-public-demo", {
+  const endpoint = OCI_PRIVATE ? "/api/oci" : "https://yivjdmerfqucnnbdiqvi.supabase.co/functions/v1/oci-public-demo";
+  const response = await fetch(endpoint, {
+    credentials: OCI_PRIVATE ? "same-origin" : "omit",
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=UTF-8" },
     body: JSON.stringify({method,value}),
@@ -416,9 +420,10 @@ function showError(selector, error) {
 }
 
 async function addP() {
-  const req = $("#req").value;
+  const req = $("#req").value.trim();
   const nav = $("#nv").value;
-  if (!/^[1-9]\d{0,2}$/.test(req)) return showError("#e3", new Error("Informe o número da solicitação de teste, de 1 a 999."));
+  if (!/^\d+$/.test(req)) return showError("#e3", new Error("Informe um número de solicitação válido."));
+  if (!OCI_PRIVATE && !/^[1-9]\d{0,2}$/.test(req)) return showError("#e3", new Error("Para inserir solicitações reais, acesse o ambiente institucional protegido."));
   if (!nav) return showError("#e4", new Error("Selecione um navegador."));
   const id = uid();
   const button = $("#sv");
