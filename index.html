@@ -203,7 +203,7 @@ function lstV(){
 function addV(){
   return `<div class="card">
   
-  <label for="req">Número do caso</label><input id="req" type="number" min="1" max="999" placeholder="1 a 999"><div class="err" id="e3"></div>
+  <label for="req">Número da solicitação</label><input id="req" type="number" min="1" max="999" placeholder="1 a 999 (teste)"><div class="err" id="e3"></div>
   <label>Navegador responsável</label><select id="nv">${navOpts("")}</select><div class="err" id="e4"></div><div class="mut">A validade da OCI (2 competências) começa a contar quando o primeiro exame for agendado.</div>
   <button class="p w" id="sv" style="margin-top:12px" data-action="salvar-paciente">Iniciar monitoramento</button></div>
   <div class="mut">Na versão recebida: ECG e consulta são etapas obrigatórias; Raio-X e laboratório são opcionais. Critérios clínicos e prazos exigem validação pela equipe responsável.</div>`;
@@ -418,7 +418,7 @@ function showError(selector, error) {
 async function addP() {
   const req = $("#req").value;
   const nav = $("#nv").value;
-  if (!/^[1-9]\d{0,2}$/.test(req)) return showError("#e3", new Error("Informe um número de 1 a 999."));
+  if (!/^[1-9]\d{0,2}$/.test(req)) return showError("#e3", new Error("Informe o número da solicitação de teste, de 1 a 999."));
   if (!nav) return showError("#e4", new Error("Selecione um navegador."));
   const id = uid();
   const button = $("#sv");
